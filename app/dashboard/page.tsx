@@ -12,6 +12,7 @@ import {
 } from "@/components/dashboard/EntryFormPanel";
 import { QuickPresetsCard } from "@/components/dashboard/QuickPresetsCard";
 import { Timeline24h } from "@/components/dashboard/Timeline24h";
+import { SpendingInsightsCard } from "@/components/insights/SpendingInsightsCard";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAppSession } from "@/components/providers/AppSessionProvider";
 import { useToast } from "@/components/providers/ToastProvider";
@@ -35,6 +36,7 @@ import {
   planRoutineSegments,
   recalculateAutoMatchedExpenses,
 } from "@/lib/domain";
+import { generateSpendingInsights } from "@/lib/insights";
 import { formatCurrency, formatDuration } from "@/lib/utils";
 import type {
   ActivityType,
@@ -59,10 +61,28 @@ function DashboardContent() {
 
   const [routines, setRoutines] = useState<RoutineBlock[]>([]);
   const [expenses, setExpenses] = useState<ExpensePin[]>([]);
+  const [monthExpenses, setMonthExpenses] = useState<ExpensePin[]>([]);
   const [presets, setPresets] = useState<QuickPreset[]>([]);
   const [reflection, setReflection] = useState<DailyReflection | null>(null);
-  const [reflectionDates, setReflectionDates] = useState<Set<string>>(new Set());
+  const [monthReflections, setMonthReflections] = useState<DailyReflection[]>([]);
   const [templates, setTemplates] = useState<WeeklyRoutineTemplate[]>([]);
+
+  const selectedMonth = selectedDate ? selectedDate.slice(0, 7) : "";
+  const reflectionDates = useMemo(
+    () => new Set(monthReflections.map((r) => r.date)),
+    [monthReflections],
+  );
+  const spendingInsights = useMemo(
+    () =>
+      generateSpendingInsights({
+        month: selectedMonth,
+        today,
+        expenses: monthExpenses,
+        reflections: monthReflections,
+        maxItems: 3,
+      }),
+    [selectedMonth, today, monthExpenses, monthReflections],
+  );
 
   const [formState, setFormState] = useState<EntryFormInitialState>({
     tab: "expense",
@@ -79,39 +99,45 @@ function DashboardContent() {
 
   const loadDayData = useCallback(async () => {
     if (!repository || !selectedDate) return;
-    const [rt, ex, pr, ref, monthRefs, tpls] = await Promise.all([
+    const month = selectedDate.slice(0, 7);
+    const [rt, ex, monthEx, pr, ref, monthRefs, tpls] = await Promise.all([
       repository.getRoutinesByDate(selectedDate),
       repository.getExpensesByDate(selectedDate),
+      repository.getExpensesByMonth(month),
       repository.getPresets(),
       repository.getReflectionByDate(selectedDate),
-      repository.getReflectionsByMonth(selectedDate.slice(0, 7)),
+      repository.getReflectionsByMonth(month),
       repository.isDemo ? Promise.resolve([]) : repository.getWeeklyTemplates(),
     ]);
     setRoutines(rt);
     setExpenses(ex);
+    setMonthExpenses(monthEx);
     setPresets(pr);
     setReflection(ref);
-    setReflectionDates(new Set(monthRefs.map((r) => r.date)));
+    setMonthReflections(monthRefs);
     setTemplates(tpls);
   }, [repository, selectedDate]);
 
   useEffect(() => {
     if (!repository || !selectedDate) return;
     let cancelled = false;
+    const month = selectedDate.slice(0, 7);
     Promise.all([
       repository.getRoutinesByDate(selectedDate),
       repository.getExpensesByDate(selectedDate),
+      repository.getExpensesByMonth(month),
       repository.getPresets(),
       repository.getReflectionByDate(selectedDate),
-      repository.getReflectionsByMonth(selectedDate.slice(0, 7)),
+      repository.getReflectionsByMonth(month),
       repository.isDemo ? Promise.resolve([]) : repository.getWeeklyTemplates(),
-    ]).then(([rt, ex, pr, ref, monthRefs, tpls]) => {
+    ]).then(([rt, ex, monthEx, pr, ref, monthRefs, tpls]) => {
       if (cancelled) return;
       setRoutines(rt);
       setExpenses(ex);
+      setMonthExpenses(monthEx);
       setPresets(pr);
       setReflection(ref);
-      setReflectionDates(new Set(monthRefs.map((r) => r.date)));
+      setMonthReflections(monthRefs);
       setTemplates(tpls);
     });
     return () => {
@@ -812,6 +838,15 @@ function DashboardContent() {
               onCancelEdit={() => resetFormState({ tab: "expense", defaultMinute: 720 })}
             />
           </Card>
+
+          {/* 4. Automatic Spending Pattern Diagnosis Card */}
+          <SpendingInsightsCard
+            month={selectedMonth}
+            insights={spendingInsights}
+            expenseCount={monthExpenses.length}
+            variant="compact"
+            showMonthlyLink
+          />
         </aside>
       </div>
 

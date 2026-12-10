@@ -11,6 +11,7 @@ import {
   EXPENSE_CATEGORY_LIST,
 } from "@/constants/categories";
 import { AppShell } from "@/components/layout/AppShell";
+import { SpendingInsightsCard } from "@/components/insights/SpendingInsightsCard";
 import { useAppSession } from "@/components/providers/AppSessionProvider";
 import { ExpenseCategoryIcon } from "@/components/ui/ActivityIcon";
 import { Button } from "@/components/ui/Button";
@@ -27,6 +28,7 @@ import {
   getBudgetUsage,
   resolveEffectiveBudget,
 } from "@/lib/domain";
+import { generateSpendingInsights } from "@/lib/insights";
 import { cn, formatCurrency } from "@/lib/utils";
 import type {
   ActivityType,
@@ -119,6 +121,18 @@ function MonthlyContent() {
   const reflectionMap = useMemo(
     () => new Map(reflections.map((r) => [r.date, r])),
     [reflections],
+  );
+
+  const spendingInsights = useMemo(
+    () =>
+      generateSpendingInsights({
+        month: selectedMonth,
+        today,
+        expenses,
+        reflections,
+        maxItems: 4,
+      }),
+    [selectedMonth, today, expenses, reflections],
   );
 
   // Daily chart data (1..daysInMonth)
@@ -248,6 +262,14 @@ function MonthlyContent() {
       }
     >
       <div className="space-y-4 lg:space-y-5">
+        {/* Top Row: Automatic Spending Context Insights */}
+        <SpendingInsightsCard
+          month={selectedMonth}
+          insights={spendingInsights}
+          expenseCount={expenses.length}
+          variant="full"
+        />
+
         {/* Row 1: 3-Column KPI Bento Cards (DESIGN.md 4.4) */}
         <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3 lg:gap-5">
           {/* Card 1: Total Spent */}

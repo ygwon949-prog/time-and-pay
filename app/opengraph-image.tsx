@@ -4,6 +4,7 @@ import {
   OgExpensePin,
   OgShell,
 } from "@/lib/og/shared";
+import { SITE_HOST } from "@/lib/seo";
 
 export const alt = "Time & Pay — 24시간 일과 위에 소비 시점을 기록하세요";
 export const size = {
@@ -50,7 +51,7 @@ const PREVIEW_ROWS = [
 export default async function Image() {
   return createOgImageResponse(
     <OgShell
-      routePath="time-and-pay"
+      routePath={SITE_HOST}
       routeLabel="일과·지출 결합 트래커"
       eyebrow="24시간 일과 × 지출 결합 소비 트래커"
       eyebrowDotColor={OG_COLORS.pinDot}

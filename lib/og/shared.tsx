@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ReactElement, ReactNode } from "react";
 import { ImageResponse } from "next/og";
+import { SITE_HOST } from "@/lib/seo";
 
 export const OG_SIZE = {
   width: 1200,
@@ -453,15 +454,35 @@ export function OgShell({
           position: "relative",
         }}
       >
-        <span
-          style={{
-            fontSize: "14px",
-            fontWeight: 500,
-            color: OG_COLORS.textMuted,
-          }}
-        >
-          24시간 일과 위에 소비 시점을 기록하세요
-        </span>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <span
+            style={{
+              fontSize: "14px",
+              fontWeight: 700,
+              color: OG_COLORS.textSecondary,
+            }}
+          >
+            {SITE_HOST}
+          </span>
+          <span
+            style={{
+              fontSize: "14px",
+              fontWeight: 500,
+              color: OG_COLORS.borderDashed,
+            }}
+          >
+            ·
+          </span>
+          <span
+            style={{
+              fontSize: "14px",
+              fontWeight: 500,
+              color: OG_COLORS.textMuted,
+            }}
+          >
+            24시간 일과 위에 소비 시점을 기록하세요
+          </span>
+        </div>
         <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             <div

@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
 import { APP_CONFIG } from "@/constants/navigation";
 
+export const DEFAULT_SITE_URL = "https://time-and-pay-zeta.vercel.app";
+
 const rawAppUrl =
-  process.env.NEXT_PUBLIC_APP_URL ??
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+  process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : DEFAULT_SITE_URL);
 
 export const SITE_URL = rawAppUrl.replace(/\/+$/, "");
+export const SITE_HOST = new URL(SITE_URL).host;
 export const SITE_NAME = APP_CONFIG.name;
 
 export const DEFAULT_TITLE = `${APP_CONFIG.name} — 24시간 일과·지출 결합형 개인 소비 트래커`;

@@ -23,6 +23,7 @@ import {
   Zap,
 } from "lucide-react";
 import { APP_CONFIG } from "@/constants/navigation";
+import { LANDING_FAQS } from "@/constants/landing";
 import { FeatureBentoGrid } from "@/components/landing/FeatureBentoGrid";
 import { InteractiveTimelinePreview } from "@/components/landing/InteractiveTimelinePreview";
 import { LandingAuthCard } from "@/components/landing/LandingAuthCard";
@@ -101,29 +102,6 @@ const PERSONAS: Record<
     highlightStat: { label: "시간대 분석", value: "00시–24시" },
   },
 };
-
-const FAQS = [
-  {
-    q: "회원가입 없이 먼저 써볼 수 있나요?",
-    a: "네! 상단의 '샘플 예시로 바로 체험하기' 버튼을 누르면 가입이나 로그인 없이 30일 치 가상 일과·지출·예산·회고 데이터가 채워진 대시보드로 바로 이동합니다. 추가·수정·드래그 편집까지 모두 직접 체험해 볼 수 있습니다.",
-  },
-  {
-    q: "샘플 체험 모드 데이터와 내 개인 계정은 섞이지 않나요?",
-    a: "완전히 분리됩니다. 샘플 체험 모드는 현재 브라우저의 localStorage에만 임시 저장되며, 언제든 '샘플 초기화'로 원본 복구할 수 있습니다. Google 또는 이메일로 로그인하면 본인 전용 Cloud Firestore 공간에서 안전하게 기록이 시작됩니다.",
-  },
-  {
-    q: "일과를 등록하지 않은 빈 시간대에 지출하면 어떻게 되나요?",
-    a: "해당 시각에 겹치는 일과 블록이 없으면 '일과 외'로 자동 분류됩니다. 원한다면 지출 등록 폼에서 원하는 활동 유형(예: 운동, 외출·모임)으로 수동 지정할 수 있으며, 수동 지정 값은 이후 일과가 변경되어도 그대로 보존됩니다.",
-  },
-  {
-    q: "모바일에서도 타임라인 편집이 편한가요?",
-    a: "네. 모바일에서는 하단 고정 탭 바, 상단 가로 스크롤 1클릭 프리셋 바, 바텀시트 등록 폼을 제공합니다. 타임라인에서는 일반 스와이프로 스크롤하고, 300ms 롱프레스로 일과 블록이나 지출 핀을 드래그해 이동할 수 있습니다.",
-  },
-  {
-    q: "기록한 데이터를 엑셀이나 파일로 백업할 수 있나요?",
-    a: "설정 페이지나 헤더의 내보내기 버튼에서 현재 월 또는 전체 기간의 지출·일과 내역을 Excel 한글 호환(UTF-8 BOM) CSV 파일로 내려받거나, 전체 설정이 포함된 구조화 JSON 백업 파일로 저장할 수 있습니다.",
-  },
-];
 
 const STEPS = [
   {
@@ -747,7 +725,7 @@ export function LandingPage() {
             </div>
 
             <div className="mt-8 space-y-2.5">
-              {FAQS.map((item, idx) => {
+              {LANDING_FAQS.map((item, idx) => {
                 const isOpen = openFaqIdx === idx;
                 return (
                   <div

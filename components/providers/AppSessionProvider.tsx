@@ -22,7 +22,11 @@ import {
   type User as FirebaseUser,
 } from "firebase/auth";
 import { getTodayYMD } from "@/lib/date";
-import { getFirebaseClient, isFirebaseConfigured } from "@/lib/firebase";
+import {
+  getFirebaseAnalytics,
+  getFirebaseClient,
+  isFirebaseConfigured,
+} from "@/lib/firebase";
 import {
   FirestoreRepository,
   LocalDemoRepository,
@@ -85,6 +89,14 @@ function mapFirebaseAuthError(err: unknown): string {
       return "비밀번호는 8자 이상으로 설정해 주세요.";
     case "auth/popup-closed-by-user":
       return "Google 로그인 창이 닫혔습니다.";
+    case "auth/operation-not-allowed":
+      return "Firebase Console에서 해당 로그인 방식이 활성화되지 않았습니다.";
+    case "auth/unauthorized-domain":
+      return "현재 도메인이 Firebase 인증 허용 도메인에 등록되지 않았습니다.";
+    case "auth/account-exists-with-different-credential":
+      return "이미 다른 로그인 방식으로 가입된 이메일입니다.";
+    case "auth/network-request-failed":
+      return "네트워크 연결을 확인한 뒤 다시 시도해 주세요.";
     case "auth/too-many-requests":
       return "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.";
     default:
@@ -122,6 +134,9 @@ export function AppSessionProvider({ children }: { children: ReactNode }) {
       });
       return;
     }
+
+    // Initialize Firebase Analytics lazily in supported browser environments
+    void getFirebaseAnalytics();
 
     // Check redirect result silently (mobile Google sign-in fallback)
     getRedirectResult(fb.auth).catch(() => {});

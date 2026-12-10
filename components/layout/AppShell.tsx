@@ -127,6 +127,7 @@ export function AppShell({ children, dateNav }: AppShellProps) {
   };
 
   const handleStartLoginFromDemo = () => {
+    setAccountOpen(false);
     exitDemoMode();
     router.push("/");
   };
@@ -179,7 +180,7 @@ export function AppShell({ children, dateNav }: AppShellProps) {
           {/* Left: Brand Logo + Desktop Tabs */}
           <div className="flex items-center gap-6">
             <Link
-              href="/dashboard"
+              href="/"
               className="flex items-center gap-2 text-base font-bold tracking-tight text-[var(--text-primary)]"
             >
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--accent-primary)] text-sm font-bold text-white">
@@ -433,7 +434,7 @@ export function AppShell({ children, dateNav }: AppShellProps) {
                         className="mt-1 w-full"
                         onClick={handleStartLoginFromDemo}
                       >
-                        로그인으로 전환하기
+                        돌아가기
                       </Button>
                     ) : (
                       <button

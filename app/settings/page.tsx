@@ -845,7 +845,7 @@ export default function SettingsPage() {
                         router.push("/");
                       }}
                     >
-                      로그인으로 전환
+                      돌아가기
                     </Button>
                   </>
                 ) : (

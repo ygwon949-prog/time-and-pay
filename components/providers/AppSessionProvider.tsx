@@ -154,7 +154,13 @@ export function AppSessionProvider({ children }: { children: ReactNode }) {
     void getFirebaseAnalytics();
 
     // Check redirect result silently (mobile Google sign-in fallback)
-    getRedirectResult(fb.auth).catch(() => {});
+    getRedirectResult(fb.auth)
+      .then((result) => {
+        if (result?.user && typeof window !== "undefined" && window.location.pathname === "/") {
+          window.location.replace("/dashboard");
+        }
+      })
+      .catch(() => {});
 
     let activeRun = 0;
 

@@ -160,8 +160,10 @@ function PersonaIcon({ kind }: { kind: "study" | "work" | "home" }) {
 
 export function LandingPage() {
   const router = useRouter();
-  const { enterDemoMode } = useAppSession();
+  const { user, authLoading, enterDemoMode, logout } = useAppSession();
   const { mode: themeMode, cycleTheme } = useTheme();
+
+  const isSignedInUser = !authLoading && Boolean(user && !user.isDemo);
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authDefaultTab, setAuthDefaultTab] = useState<"login" | "signup">("login");
@@ -229,22 +231,35 @@ export function LandingPage() {
               )}
             </button>
 
-            <div className="hidden sm:block">
+            {isSignedInUser ? (
               <Button
-                variant="ghost"
                 size="sm"
-                onClick={() => openAuth("login")}
-                className="whitespace-nowrap"
+                onClick={() => router.push("/dashboard")}
+                className="gap-1.5 whitespace-nowrap"
               >
-                로그인
+                <span>내 타임라인</span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
               </Button>
-            </div>
+            ) : (
+              <>
+                <div className="hidden sm:block">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => openAuth("login")}
+                    className="whitespace-nowrap"
+                  >
+                    로그인
+                  </Button>
+                </div>
 
-            <Button size="sm" onClick={handleEnterDemo} className="gap-1.5 whitespace-nowrap">
-              <Sparkles className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden sm:inline">샘플 체험</span>
-              <span className="sm:hidden">체험</span>
-            </Button>
+                <Button size="sm" onClick={handleEnterDemo} className="gap-1.5 whitespace-nowrap">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden sm:inline">샘플 체험</span>
+                  <span className="sm:hidden">체험</span>
+                </Button>
+              </>
+            )}
 
             <button
               type="button"
@@ -273,12 +288,38 @@ export function LandingPage() {
                 </a>
               ))}
               <div className="mt-2 grid grid-cols-2 gap-2 border-t border-[var(--border-default)] pt-3">
-                <Button variant="outline" size="sm" onClick={() => openAuth("login")}>
-                  이메일 / Google 로그인
-                </Button>
-                <Button size="sm" onClick={handleEnterDemo}>
-                  샘플 바로 체험
-                </Button>
+                {isSignedInUser ? (
+                  <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={async () => {
+                        setMobileMenuOpen(false);
+                        await logout();
+                      }}
+                    >
+                      로그아웃
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        router.push("/dashboard");
+                      }}
+                    >
+                      내 타임라인
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button variant="outline" size="sm" onClick={() => openAuth("login")}>
+                      이메일 / Google 로그인
+                    </Button>
+                    <Button size="sm" onClick={handleEnterDemo}>
+                      샘플 바로 체험
+                    </Button>
+                  </>
+                )}
               </div>
             </nav>
           </div>
@@ -318,24 +359,49 @@ export function LandingPage() {
 
               {/* Dual Hero CTA */}
               <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-                <button
-                  type="button"
-                  onClick={handleEnterDemo}
-                  className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[var(--accent-primary)] px-5 text-sm font-semibold text-white shadow-sm transition-all hover:opacity-95 active:scale-[0.99] cursor-pointer"
-                >
-                  <Sparkles className="h-4 w-4" />
-                  <span>샘플 예시로 바로 체험하기</span>
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </button>
+                {isSignedInUser ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => router.push("/dashboard")}
+                      className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[var(--accent-primary)] px-5 text-sm font-semibold text-white shadow-sm transition-all hover:opacity-95 active:scale-[0.99] cursor-pointer"
+                    >
+                      <Clock className="h-4 w-4" />
+                      <span>내 타임라인으로 이동</span>
+                      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                    </button>
 
-                <Button
-                  variant="outline"
-                  size="lg"
-                  onClick={() => openAuth("login")}
-                  className="h-12 px-5"
-                >
-                  로그인 · 무료 시작
-                </Button>
+                    <Button
+                      variant="outline"
+                      size="lg"
+                      onClick={() => void logout()}
+                      className="h-12 px-5"
+                    >
+                      로그아웃
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleEnterDemo}
+                      className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[var(--accent-primary)] px-5 text-sm font-semibold text-white shadow-sm transition-all hover:opacity-95 active:scale-[0.99] cursor-pointer"
+                    >
+                      <Sparkles className="h-4 w-4" />
+                      <span>샘플 예시로 바로 체험하기</span>
+                      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                    </button>
+
+                    <Button
+                      variant="outline"
+                      size="lg"
+                      onClick={() => openAuth("login")}
+                      className="h-12 px-5"
+                    >
+                      로그인 · 무료 시작
+                    </Button>
+                  </>
+                )}
               </div>
 
               {/* Frictionless Proof Points */}
@@ -764,15 +830,48 @@ export function LandingPage() {
 
             {/* Right Inline Auth Bento Card (5 cols) */}
             <Card className="p-5 sm:p-6 lg:col-span-5">
-              <div className="mb-4">
-                <h3 className="text-base font-bold text-[var(--text-primary)]">
-                  바로 시작하기
-                </h3>
-                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                  샘플로 체험하거나 개인 계정으로 로그인하세요.
-                </p>
-              </div>
-              <LandingAuthCard />
+              {isSignedInUser && user ? (
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="text-base font-bold text-[var(--text-primary)]">
+                      {user.username}님으로 로그인됨
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                      {user.email ?? "개인 계정 세션이 유지되고 있습니다."}
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <Button
+                      size="lg"
+                      className="w-full gap-1.5"
+                      onClick={() => router.push("/dashboard")}
+                    >
+                      <span>내 타임라인으로 이동</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => void logout()}
+                    >
+                      로그아웃
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="mb-4">
+                    <h3 className="text-base font-bold text-[var(--text-primary)]">
+                      바로 시작하기
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                      샘플로 체험하거나 개인 계정으로 로그인하세요.
+                    </p>
+                  </div>
+                  <LandingAuthCard />
+                </>
+              )}
             </Card>
           </div>
         </section>
@@ -803,10 +902,10 @@ export function LandingPage() {
             ))}
             <button
               type="button"
-              onClick={handleEnterDemo}
+              onClick={isSignedInUser ? () => router.push("/dashboard") : handleEnterDemo}
               className="font-semibold text-[var(--accent-primary)] hover:underline cursor-pointer"
             >
-              샘플 체험하기
+              {isSignedInUser ? "내 타임라인" : "샘플 체험하기"}
             </button>
           </div>
         </div>

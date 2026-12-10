@@ -9,14 +9,14 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { AlertCircle, CheckCircle2, X } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2, X } from "lucide-react";
 import { generateId } from "@/lib/domain";
 import type { ToastAction, ToastItem } from "@/types";
 
 interface ToastContextValue {
   showToast: (options: {
     message: string;
-    tone?: "default" | "error" | "success";
+    tone?: "default" | "error" | "success" | "warning";
     action?: ToastAction;
     secondaryAction?: ToastAction;
     durationMs?: number;
@@ -48,7 +48,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       durationMs = 5000,
     }: {
       message: string;
-      tone?: "default" | "error" | "success";
+      tone?: "default" | "error" | "success" | "warning";
       action?: ToastAction;
       secondaryAction?: ToastAction;
       durationMs?: number;
@@ -83,14 +83,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.id}
             role="status"
-            className="pointer-events-auto flex max-w-md items-center gap-2.5 rounded-full bg-slate-900 px-4 py-2.5 text-sm font-medium text-slate-50 shadow-lg ring-1 ring-white/10 dark:bg-slate-800"
+            className="pointer-events-auto flex max-w-[calc(100vw-2rem)] items-center gap-2.5 rounded-2xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-slate-50 shadow-lg ring-1 ring-white/10 dark:bg-slate-800 sm:max-w-xl sm:rounded-full"
           >
             {toast.tone === "error" ? (
               <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
+            ) : toast.tone === "warning" ? (
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
             ) : toast.tone === "success" ? (
               <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
             ) : null}
-            <span className="truncate">{toast.message}</span>
+            <span className="leading-snug">{toast.message}</span>
             {toast.action ? (
               <button
                 type="button"

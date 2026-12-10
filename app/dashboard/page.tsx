@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import { ACTIVITY_TYPES } from "@/constants/categories";
 import { ApplyTemplateModal } from "@/components/dashboard/ApplyTemplateModal";
+import { BudgetPacemakerBox } from "@/components/dashboard/BudgetPacemakerBox";
 import { DailyReflectionCard } from "@/components/dashboard/DailyReflectionCard";
 import {
   EntryFormPanel,
@@ -29,12 +30,16 @@ import {
   snapMinutes,
 } from "@/lib/date";
 import {
+  calculateDailyBudgetPace,
+  detectDailyPaceThresholdCross,
   findOverlappingBlock,
   formatConflictMessage,
   generateId,
   matchExpenseActivity,
   planRoutineSegments,
   recalculateAutoMatchedExpenses,
+  resolveEffectiveBudget,
+  type PaceThresholdEvent,
 } from "@/lib/domain";
 import { generateSpendingInsights } from "@/lib/insights";
 import { formatCurrency, formatDuration } from "@/lib/utils";
@@ -43,12 +48,31 @@ import type {
   DailyReflection,
   ExpenseCategory,
   ExpensePin,
+  MonthlyBudget,
   QuickPreset,
   ReflectionMood,
   RoutineActivityType,
   RoutineBlock,
   WeeklyRoutineTemplate,
 } from "@/types";
+
+function formatPaceThresholdNotice(event: PaceThresholdEvent): {
+  suffix: string;
+  tone: "warning" | "error";
+} | null {
+  if (!event) return null;
+  if (event.kind === "exceeded") {
+    const detail =
+      event.exceededAmount > 0
+        ? `오늘 한도 초과 (+${formatCurrency(event.exceededAmount)})`
+        : "오늘 권장 한도 100% 도달";
+    return { suffix: ` · ${detail}`, tone: "error" };
+  }
+  return {
+    suffix: ` · 오늘 한도 임박 (${event.percentage}%, ${formatCurrency(event.remainingAmount)} 남음)`,
+    tone: "warning",
+  };
+}
 
 function DashboardContent() {
   const router = useRouter();
@@ -62,6 +86,7 @@ function DashboardContent() {
   const [routines, setRoutines] = useState<RoutineBlock[]>([]);
   const [expenses, setExpenses] = useState<ExpensePin[]>([]);
   const [monthExpenses, setMonthExpenses] = useState<ExpensePin[]>([]);
+  const [budgets, setBudgets] = useState<MonthlyBudget[]>([]);
   const [presets, setPresets] = useState<QuickPreset[]>([]);
   const [reflection, setReflection] = useState<DailyReflection | null>(null);
   const [monthReflections, setMonthReflections] = useState<DailyReflection[]>([]);
@@ -83,6 +108,10 @@ function DashboardContent() {
       }),
     [selectedMonth, today, monthExpenses, monthReflections],
   );
+  const { budget: effectiveBudget, isInherited: isInheritedBudget } = useMemo(
+    () => resolveEffectiveBudget(selectedMonth, budgets),
+    [selectedMonth, budgets],
+  );
 
   const [formState, setFormState] = useState<EntryFormInitialState>({
     tab: "expense",
@@ -100,10 +129,11 @@ function DashboardContent() {
   const loadDayData = useCallback(async () => {
     if (!repository || !selectedDate) return;
     const month = selectedDate.slice(0, 7);
-    const [rt, ex, monthEx, pr, ref, monthRefs, tpls] = await Promise.all([
+    const [rt, ex, monthEx, allBudgets, pr, ref, monthRefs, tpls] = await Promise.all([
       repository.getRoutinesByDate(selectedDate),
       repository.getExpensesByDate(selectedDate),
       repository.getExpensesByMonth(month),
+      repository.getBudgets(),
       repository.getPresets(),
       repository.getReflectionByDate(selectedDate),
       repository.getReflectionsByMonth(month),
@@ -112,6 +142,7 @@ function DashboardContent() {
     setRoutines(rt);
     setExpenses(ex);
     setMonthExpenses(monthEx);
+    setBudgets(allBudgets);
     setPresets(pr);
     setReflection(ref);
     setMonthReflections(monthRefs);
@@ -126,15 +157,17 @@ function DashboardContent() {
       repository.getRoutinesByDate(selectedDate),
       repository.getExpensesByDate(selectedDate),
       repository.getExpensesByMonth(month),
+      repository.getBudgets(),
       repository.getPresets(),
       repository.getReflectionByDate(selectedDate),
       repository.getReflectionsByMonth(month),
       repository.isDemo ? Promise.resolve([]) : repository.getWeeklyTemplates(),
-    ]).then(([rt, ex, monthEx, pr, ref, monthRefs, tpls]) => {
+    ]).then(([rt, ex, monthEx, allBudgets, pr, ref, monthRefs, tpls]) => {
       if (cancelled) return;
       setRoutines(rt);
       setExpenses(ex);
       setMonthExpenses(monthEx);
+      setBudgets(allBudgets);
       setPresets(pr);
       setReflection(ref);
       setMonthReflections(monthRefs);
@@ -187,6 +220,73 @@ function DashboardContent() {
       expenseCount: expenses.length,
     };
   }, [routines, expenses]);
+
+  // Daily budget pace gauge (today fixed limit vs past/future monthly daily average)
+  const dailyBudgetPace = useMemo(
+    () =>
+      calculateDailyBudgetPace({
+        totalBudget: effectiveBudget?.totalBudget,
+        daySpent: summary.totalSpent,
+        monthExpenses,
+        selectedDate,
+        todayStr: today,
+      }),
+    [effectiveBudget, summary.totalSpent, monthExpenses, selectedDate, today],
+  );
+
+  // Detect 80% / 100% threshold entry when adding a new expense on today's date
+  const evaluateTodayPaceCross = useCallback(
+    async (targetDate: string, addedAmount: number): Promise<PaceThresholdEvent> => {
+      if (!repository || !today || targetDate !== today) return null;
+      const todayMonth = today.slice(0, 7);
+
+      let prevDaySpent: number;
+      let targetMonthExpenses: ExpensePin[];
+      let targetTotalBudget: number | undefined;
+
+      if (selectedDate === today) {
+        prevDaySpent = summary.totalSpent;
+        targetMonthExpenses = monthExpenses;
+        targetTotalBudget = effectiveBudget?.totalBudget;
+      } else {
+        targetMonthExpenses =
+          todayMonth === selectedMonth
+            ? monthExpenses
+            : await repository.getExpensesByMonth(todayMonth);
+        prevDaySpent = targetMonthExpenses
+          .filter((e) => e.date === today)
+          .reduce((sum, e) => sum + e.amount, 0);
+        targetTotalBudget = resolveEffectiveBudget(todayMonth, budgets).budget?.totalBudget;
+      }
+
+      const prevPace = calculateDailyBudgetPace({
+        totalBudget: targetTotalBudget,
+        daySpent: prevDaySpent,
+        monthExpenses: targetMonthExpenses,
+        selectedDate: today,
+        todayStr: today,
+      });
+      const nextPace = calculateDailyBudgetPace({
+        totalBudget: targetTotalBudget,
+        daySpent: prevDaySpent + addedAmount,
+        monthExpenses: targetMonthExpenses,
+        selectedDate: today,
+        todayStr: today,
+      });
+
+      return detectDailyPaceThresholdCross(prevPace, nextPace);
+    },
+    [
+      repository,
+      today,
+      selectedDate,
+      selectedMonth,
+      summary.totalSpent,
+      monthExpenses,
+      budgets,
+      effectiveBudget,
+    ],
+  );
 
   // Save Routine (create or update, overlap validation + midnight auto-split)
   const handleSaveRoutine = useCallback(
@@ -394,6 +494,11 @@ function DashboardContent() {
         updatedAt: now,
       };
 
+      const thresholdEvent = !payload.id
+        ? await evaluateTodayPaceCross(payload.date, payload.amount)
+        : null;
+      const paceNotice = formatPaceThresholdNotice(thresholdEvent);
+
       await repository.upsertExpenses([item]);
       await loadDayData();
       resetFormState({ tab: "expense", defaultMinute: 720 });
@@ -401,12 +506,20 @@ function DashboardContent() {
       showToast({
         message: payload.id
           ? `"${item.title}" 지출이 수정되었습니다.`
-          : `"${item.title}" (${formatCurrency(item.amount)}) 등록됨`,
-        tone: "success",
+          : `"${item.title}" (${formatCurrency(item.amount)}) 등록됨${paceNotice?.suffix ?? ""}`,
+        tone: paceNotice?.tone ?? "success",
       });
       return true;
     },
-    [repository, selectedDate, expenses, loadDayData, resetFormState, showToast],
+    [
+      repository,
+      selectedDate,
+      expenses,
+      evaluateTodayPaceCross,
+      loadDayData,
+      resetFormState,
+      showToast,
+    ],
   );
 
   // Delete Expense
@@ -470,11 +583,16 @@ function DashboardContent() {
           createdAt: now,
           updatedAt: now,
         };
+        const thresholdEvent = isViewingToday
+          ? await evaluateTodayPaceCross(selectedDate, created.amount)
+          : null;
+        const paceNotice = formatPaceThresholdNotice(thresholdEvent);
+
         await repository.upsertExpenses([created]);
         await loadDayData();
         showToast({
-          message: `[${created.title}] ${formatCurrency(created.amount)} 등록됨`,
-          tone: "success",
+          message: `[${created.title}] ${formatCurrency(created.amount)} 등록됨${paceNotice?.suffix ?? ""}`,
+          tone: paceNotice?.tone ?? "success",
           action: {
             label: "되돌리기",
             onClick: async () => {
@@ -552,6 +670,7 @@ function DashboardContent() {
       selectedDate,
       today,
       routines,
+      evaluateTodayPaceCross,
       loadDayData,
       syncExpensesForDate,
       resetFormState,
@@ -803,6 +922,11 @@ function DashboardContent() {
                 </p>
               </div>
             </div>
+            <BudgetPacemakerBox
+              month={selectedMonth}
+              pace={dailyBudgetPace}
+              isInheritedBudget={isInheritedBudget}
+            />
           </Card>
 
           {/* 2. Desktop Quick Presets Bento Card */}

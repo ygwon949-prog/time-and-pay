@@ -139,7 +139,7 @@ export interface ToastAction {
 export interface ToastItem {
   id: string;
   message: string;
-  tone?: "default" | "error" | "success";
+  tone?: "default" | "error" | "success" | "warning";
   action?: ToastAction;
   secondaryAction?: ToastAction;
 }

@@ -1,26 +1,145 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+:root,
+[data-theme="light"] {
+  --bg-canvas: #f8fafc;
+  --bg-card: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --border-default: #e2e8f0;
+  --border-dashed: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --accent-primary: #2563eb;
+
+  /* Expense Pin (Coral Orange) */
+  --pin-bg: #fff7ed;
+  --pin-border: #fdba74;
+  --pin-text: #ea580c;
+  --pin-dot: #f97316;
+
+  /* Budget & Today Indicator */
+  --status-ok: #10b981;
+  --status-warn: #f59e0b;
+  --status-danger: #ef4444;
+
+  /* ActivityType Matrix (Light) */
+  --act-sleep-bg: #eef2ff;
+  --act-sleep-fg: #4f46e5;
+  --act-study-bg: #eff6ff;
+  --act-study-fg: #2563eb;
+  --act-work-bg: #f5f3ff;
+  --act-work-fg: #7c3aed;
+  --act-meal-bg: #fffbeb;
+  --act-meal-fg: #d97706;
+  --act-rest-bg: #ecfdf5;
+  --act-rest-fg: #059669;
+  --act-outing-bg: #fff1f2;
+  --act-outing-fg: #e11d48;
+  --act-exercise-bg: #f7fee7;
+  --act-exercise-fg: #65a30d;
+  --act-commute-bg: #f0f9ff;
+  --act-commute-fg: #0284c7;
+  --act-unassigned-bg: #f1f5f9;
+  --act-unassigned-fg: #475569;
+
+  color-scheme: light;
+}
+
+.dark,
+[data-theme="dark"] {
+  --bg-canvas: #090d16;
+  --bg-card: #111827;
+  --bg-subtle: #1e293b;
+  --border-default: #1f2937;
+  --border-dashed: #334155;
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent-primary: #3b82f6;
+
+  /* Expense Pin (Coral Orange Dark) */
+  --pin-bg: #431407;
+  --pin-border: #c2410c;
+  --pin-text: #fb923c;
+  --pin-dot: #fb923c;
+
+  /* ActivityType Matrix (Dark) */
+  --act-sleep-bg: #1e1b4b;
+  --act-sleep-fg: #a5b4fc;
+  --act-study-bg: #172554;
+  --act-study-fg: #93c5fd;
+  --act-work-bg: #2e1065;
+  --act-work-fg: #c4b5fd;
+  --act-meal-bg: #451a03;
+  --act-meal-fg: #fcd34d;
+  --act-rest-bg: #064e3b;
+  --act-rest-fg: #6ee7b7;
+  --act-outing-bg: #4c0519;
+  --act-outing-fg: #fda4af;
+  --act-exercise-bg: #1a2e05;
+  --act-exercise-fg: #bef264;
+  --act-commute-bg: #0c4a6e;
+  --act-commute-fg: #7dd3fc;
+  --act-unassigned-bg: #1e293b;
+  --act-unassigned-fg: #94a3b8;
+
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--bg-canvas);
+  --color-card: var(--bg-card);
+  --color-subtle: var(--bg-subtle);
+  --color-border-default: var(--border-default);
+  --color-border-dashed: var(--border-dashed);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-accent: var(--accent-primary);
+
+  --color-pin-bg: var(--pin-bg);
+  --color-pin-border: var(--pin-border);
+  --color-pin-text: var(--pin-text);
+  --color-pin-dot: var(--pin-dot);
+
+  --color-status-ok: var(--status-ok);
+  --color-status-warn: var(--status-warn);
+  --color-status-danger: var(--status-danger);
+
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.bento-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 1rem;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Custom subtle scrollbars for timeline */
+.timeline-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.timeline-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.timeline-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--border-dashed);
+  border-radius: 999px;
 }

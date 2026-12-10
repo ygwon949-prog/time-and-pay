@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   query,
   setDoc,
@@ -19,6 +20,7 @@ import type {
   MonthlyBudget,
   QuickPreset,
   RoutineBlock,
+  UserProfile,
   WeeklyRoutineTemplate,
 } from "@/types";
 
@@ -58,6 +60,20 @@ export interface DataRepository {
   // Weekly Routine Templates (Login-only in PRD FR-05)
   getWeeklyTemplates(): Promise<WeeklyRoutineTemplate[]>;
   saveWeeklyTemplate(template: WeeklyRoutineTemplate): Promise<void>;
+
+  // User Profile (users/{userId} document)
+  getUserProfile(): Promise<UserProfile | null>;
+  ensureUserProfile(seed: {
+    uid: string;
+    email: string | null;
+    username: string;
+    photoURL: string | null;
+  }): Promise<UserProfile>;
+  updateUserProfile(updates: {
+    username: string;
+    photoURL: string | null;
+    email?: string | null;
+  }): Promise<UserProfile>;
 
   // Demo helper
   resetSampleData?(): Promise<void>;
@@ -271,6 +287,33 @@ export class LocalDemoRepository implements DataRepository {
   async saveWeeklyTemplate(): Promise<void> {
     throw new Error("주간 기본 타임라인은 로그인 사용자 전용 기능입니다.");
   }
+
+  async getUserProfile(): Promise<UserProfile | null> {
+    return {
+      uid: "demo-user",
+      email: "demo@timeandpay.local",
+      username: "샘플 체험 사용자",
+      photoURL: null,
+    };
+  }
+
+  async ensureUserProfile(seed: {
+    uid: string;
+    email: string | null;
+    username: string;
+    photoURL: string | null;
+  }): Promise<UserProfile> {
+    return {
+      uid: seed.uid,
+      email: seed.email,
+      username: seed.username,
+      photoURL: seed.photoURL,
+    };
+  }
+
+  async updateUserProfile(): Promise<UserProfile> {
+    throw new Error("프로필 수정은 로그인 사용자 전용 기능입니다.");
+  }
 }
 
 /**
@@ -286,12 +329,145 @@ export class FirestoreRepository implements DataRepository {
     this.uid = uid;
   }
 
+  private userDocRef() {
+    return doc(this.db, "users", this.uid);
+  }
+
   private col(name: string) {
     return collection(this.db, "users", this.uid, name);
   }
 
   private docRef(name: string, id: string) {
     return doc(this.db, "users", this.uid, name, id);
+  }
+
+  async getUserProfile(): Promise<UserProfile | null> {
+    const snap = await getDoc(this.userDocRef());
+    if (!snap.exists()) return null;
+    const data = snap.data() as Record<string, unknown>;
+    return {
+      uid: typeof data.uid === "string" && data.uid ? data.uid : this.uid,
+      email: typeof data.email === "string" ? data.email : null,
+      username:
+        typeof data.username === "string" && data.username.trim().length > 0
+          ? data.username.trim()
+          : "사용자",
+      photoURL: typeof data.photoURL === "string" ? data.photoURL : null,
+      createdAt: typeof data.createdAt === "number" ? data.createdAt : undefined,
+      updatedAt: typeof data.updatedAt === "number" ? data.updatedAt : undefined,
+    };
+  }
+
+  async ensureUserProfile(seed: {
+    uid: string;
+    email: string | null;
+    username: string;
+    photoURL: string | null;
+  }): Promise<UserProfile> {
+    const ref = this.userDocRef();
+    const snap = await getDoc(ref);
+    const now = Date.now();
+    const fallbackUsername = seed.username.trim() || "사용자";
+
+    if (!snap.exists()) {
+      const profile: UserProfile = {
+        uid: seed.uid,
+        email: seed.email ?? null,
+        username: fallbackUsername,
+        photoURL: seed.photoURL ?? null,
+        createdAt: now,
+        updatedAt: now,
+      };
+      await setDoc(ref, profile);
+      return profile;
+    }
+
+    const existing = snap.data() as Record<string, unknown>;
+    const patch: Record<string, unknown> = {};
+
+    const uid = typeof existing.uid === "string" && existing.uid ? existing.uid : seed.uid;
+    if (existing.uid !== uid) {
+      patch.uid = uid;
+    }
+
+    const email =
+      typeof existing.email === "string" && existing.email.length > 0
+        ? existing.email
+        : (seed.email ?? null);
+    if (existing.email === undefined || (existing.email === null && seed.email !== null)) {
+      patch.email = email;
+    }
+
+    const username =
+      typeof existing.username === "string" && existing.username.trim().length > 0
+        ? existing.username.trim()
+        : fallbackUsername;
+    if (typeof existing.username !== "string" || existing.username.trim().length === 0) {
+      patch.username = username;
+    }
+
+    // photoURL이 명시적으로 null(사용자가 사진 제거)인 경우 Google 원본 사진으로 덮어쓰지 않음
+    const photoURL =
+      existing.photoURL !== undefined
+        ? typeof existing.photoURL === "string"
+          ? existing.photoURL
+          : null
+        : (seed.photoURL ?? null);
+    if (existing.photoURL === undefined) {
+      patch.photoURL = photoURL;
+    }
+
+    if (Object.keys(patch).length > 0) {
+      patch.updatedAt = now;
+      await setDoc(ref, patch, { merge: true });
+    }
+
+    return {
+      uid,
+      email,
+      username,
+      photoURL,
+      createdAt: typeof existing.createdAt === "number" ? existing.createdAt : undefined,
+      updatedAt: typeof existing.updatedAt === "number" ? existing.updatedAt : now,
+    };
+  }
+
+  async updateUserProfile(updates: {
+    username: string;
+    photoURL: string | null;
+    email?: string | null;
+  }): Promise<UserProfile> {
+    const trimmedUsername = updates.username.trim();
+    if (!trimmedUsername) {
+      throw new Error("사용자 이름을 입력해 주세요.");
+    }
+    if (trimmedUsername.length > 30) {
+      throw new Error("사용자 이름은 30자 이하로 입력해 주세요.");
+    }
+
+    const ref = this.userDocRef();
+    const snap = await getDoc(ref);
+    const existing = snap.exists() ? (snap.data() as Record<string, unknown>) : {};
+    const now = Date.now();
+
+    const resolvedEmail =
+      updates.email !== undefined
+        ? updates.email
+        : typeof existing.email === "string"
+          ? existing.email
+          : null;
+
+    const nextProfile: UserProfile = {
+      uid: this.uid,
+      email: resolvedEmail,
+      username: trimmedUsername,
+      photoURL: updates.photoURL,
+      createdAt: typeof existing.createdAt === "number" ? existing.createdAt : now,
+      updatedAt: now,
+    };
+
+    await setDoc(ref, nextProfile, { merge: true });
+    return nextProfile;
   }
 
   async getRoutinesByDate(date: string): Promise<RoutineBlock[]> {

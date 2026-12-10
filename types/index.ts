@@ -99,11 +99,22 @@ export interface WeeklyRoutineTemplate {
 
 export type ThemeMode = "light" | "dark" | "system";
 
+export interface UserProfile {
+  uid: string;
+  email: string | null;
+  username: string;
+  photoURL: string | null;
+  createdAt?: number;
+  updatedAt?: number;
+}
+
 export interface AppUser {
   uid: string;
   email: string | null;
+  username: string;
   displayName: string | null;
   photoURL: string | null;
+  authPhotoURL: string | null;
   isDemo: boolean;
 }
 

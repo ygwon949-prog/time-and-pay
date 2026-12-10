@@ -13,18 +13,20 @@ import {
   LogOut,
   Monitor,
   Moon,
+  Pencil,
   RotateCcw,
   Settings,
   Sparkles,
   Sun,
-  User,
   Wallet,
 } from "lucide-react";
 import { NAV_ITEMS, type NavItem } from "@/constants/navigation";
+import { ProfileEditModal } from "@/components/profile/ProfileEditModal";
 import { useAppSession } from "@/components/providers/AppSessionProvider";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import { Button } from "@/components/ui/Button";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import {
   addDays,
   addMonths,
@@ -71,6 +73,7 @@ export function AppShell({ children, dateNav }: AppShellProps) {
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [calendarViewMonth, setCalendarViewMonth] = useState<string>("");
   const [accountOpen, setAccountOpen] = useState(false);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
 
   const calRef = useRef<HTMLDivElement>(null);
@@ -373,27 +376,49 @@ export function AppShell({ children, dateNav }: AppShellProps) {
                 type="button"
                 onClick={() => setAccountOpen((o) => !o)}
                 aria-label="계정 메뉴"
-                className="flex h-9 items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
+                className="flex h-9 items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] px-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)] cursor-pointer"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--accent-primary)]">
-                  <User className="h-3.5 w-3.5" />
-                </span>
+                <UserAvatar
+                  photoURL={user.photoURL}
+                  username={user.username}
+                  size="xs"
+                />
                 <span className="hidden max-w-[100px] truncate md:inline">
-                  {user.isDemo ? "체험 모드" : user.displayName}
+                  {user.isDemo ? "체험 모드" : user.username}
                 </span>
               </button>
 
               {accountOpen ? (
-                <div className="absolute right-0 top-11 z-40 w-56 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-2 shadow-xl">
-                  <div className="border-b border-[var(--border-default)] px-3 py-2">
-                    <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
-                      {user.displayName}
-                    </p>
-                    <p className="truncate text-xs text-[var(--text-muted)]">
-                      {user.isDemo ? "로컬 브라우저 임시 세션" : user.email}
-                    </p>
+                <div className="absolute right-0 top-11 z-40 w-60 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-2 shadow-xl">
+                  <div className="flex items-center gap-2.5 border-b border-[var(--border-default)] px-2.5 py-2">
+                    <UserAvatar
+                      photoURL={user.photoURL}
+                      username={user.username}
+                      size="sm"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                        {user.username}
+                      </p>
+                      <p className="truncate text-xs text-[var(--text-muted)]">
+                        {user.isDemo ? "로컬 브라우저 임시 세션" : user.email}
+                      </p>
+                    </div>
                   </div>
                   <div className="mt-1 space-y-0.5">
+                    {!user.isDemo ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountOpen(false);
+                          setProfileModalOpen(true);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        프로필 수정
+                      </button>
+                    ) : null}
                     <Link
                       href="/settings"
                       onClick={() => setAccountOpen(false)}
@@ -414,7 +439,7 @@ export function AppShell({ children, dateNav }: AppShellProps) {
                       <button
                         type="button"
                         onClick={handleLogout}
-                        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"
+                        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
                       >
                         <LogOut className="h-3.5 w-3.5" />
                         로그아웃
@@ -457,6 +482,10 @@ export function AppShell({ children, dateNav }: AppShellProps) {
           })}
         </div>
       </nav>
+      <ProfileEditModal
+        open={profileModalOpen}
+        onClose={() => setProfileModalOpen(false)}
+      />
     </div>
   );
 }

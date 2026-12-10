@@ -14,10 +14,12 @@ import {
   LogOut,
   Monitor,
   Moon,
+  Pencil,
   Plus,
   RotateCcw,
   Sun,
   Trash2,
+  UserCircle2,
   Zap,
 } from "lucide-react";
 import {
@@ -30,12 +32,14 @@ import {
   ROUTINE_ACTIVITY_LIST,
 } from "@/constants/categories";
 import { AppShell } from "@/components/layout/AppShell";
+import { ProfileEditModal } from "@/components/profile/ProfileEditModal";
 import { useAppSession } from "@/components/providers/AppSessionProvider";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import { ActivityIcon, ExpenseCategoryIcon } from "@/components/ui/ActivityIcon";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { formatMinutes, parseTimeToMinutes } from "@/lib/date";
 import { generateId, validateTemplateSlots } from "@/lib/domain";
 import {
@@ -84,6 +88,9 @@ export default function SettingsPage() {
   const [exportScope, setExportScope] = useState<"month" | "all">("month");
   const [customExportMonth, setCustomExportMonth] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+
+  // Profile Edit modal state
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
 
   const exportMonth = customExportMonth ?? (today ? today.slice(0, 7) : "");
 
@@ -322,15 +329,79 @@ export default function SettingsPage() {
   return (
     <AppShell>
       <div className="space-y-5">
+        {/* 0. User Profile Management */}
+        <Card id="profile" className="scroll-mt-20 p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <UserCircle2 className="h-5 w-5 text-[var(--accent-primary)]" />
+              <div>
+                <h1 className="text-base font-semibold text-[var(--text-primary)]">
+                  내 프로필
+                </h1>
+                <p className="text-xs text-[var(--text-muted)]">
+                  이 사이트에서 표시되는 사용자 이름과 프로필 사진을 설정합니다. (원본 Google 계정 사진에는 영향을 주지 않습니다.)
+                </p>
+              </div>
+            </div>
+            {user?.isDemo ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--text-secondary)]">
+                <Lock className="h-3 w-3" />
+                로그인 전용
+              </span>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-subtle)]/50 p-4 sm:flex-row sm:items-center">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <UserAvatar
+                photoURL={user?.photoURL}
+                username={user?.username}
+                size="lg"
+              />
+              <div className="min-w-0">
+                <p className="truncate text-base font-semibold text-[var(--text-primary)]">
+                  {user?.username ?? "사용자"}
+                </p>
+                <p className="truncate text-xs text-[var(--text-secondary)]">
+                  {user?.isDemo
+                    ? "샘플 체험 모드 (로그인 후 프로필을 저장할 수 있습니다)"
+                    : (user?.email ?? "이메일 정보 없음")}
+                </p>
+              </div>
+            </div>
+
+            {user?.isDemo ? (
+              <Button
+                size="sm"
+                onClick={() => {
+                  exitDemoMode();
+                  router.push("/");
+                }}
+              >
+                로그인하고 설정하기
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setProfileModalOpen(true)}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                프로필 수정
+              </Button>
+            )}
+          </div>
+        </Card>
+
         {/* 1. Weekly Routine Template Manager (PRD FR-05) */}
         <Card id="weekly-template" className="scroll-mt-20 p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <CalendarClock className="h-5 w-5 text-[var(--accent-primary)]" />
               <div>
-                <h1 className="text-base font-semibold text-[var(--text-primary)]">
+                <h2 className="text-base font-semibold text-[var(--text-primary)]">
                   주간 기본 타임라인 템플릿
-                </h1>
+                </h2>
                 <p className="text-xs text-[var(--text-muted)]">
                   월~일 요일별 기본 일과를 설정해 두면 타임라인에서 원클릭으로 불러올 수 있습니다.
                 </p>
@@ -751,7 +822,7 @@ export default function SettingsPage() {
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
                 {user?.isDemo
                   ? "현재 샘플 체험 모드(브라우저 LocalStorage)로 이용 중입니다."
-                  : `${user?.displayName} (${user?.email}) 로그인됨`}
+                  : `${user?.username} (${user?.email}) 로그인됨`}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {user?.isDemo ? (
@@ -778,18 +849,28 @@ export default function SettingsPage() {
                     </Button>
                   </>
                 ) : (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={async () => {
-                      await logout();
-                      router.replace("/");
-                    }}
-                    className="text-red-500 hover:text-red-600"
-                  >
-                    <LogOut className="h-3.5 w-3.5" />
-                    로그아웃
-                  </Button>
+                  <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setProfileModalOpen(true)}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      프로필 수정
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={async () => {
+                        await logout();
+                        router.replace("/");
+                      }}
+                      className="text-red-500 hover:text-red-600"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      로그아웃
+                    </Button>
+                  </>
                 )}
               </div>
             </div>
@@ -897,6 +978,11 @@ export default function SettingsPage() {
           </Card>
         </div>
       </div>
+
+      <ProfileEditModal
+        open={profileModalOpen}
+        onClose={() => setProfileModalOpen(false)}
+      />
     </AppShell>
   );
 }

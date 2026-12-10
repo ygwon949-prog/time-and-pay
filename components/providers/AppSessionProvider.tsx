@@ -51,6 +51,10 @@ interface AppSessionContextValue {
   signUpWithEmail: (email: string, password: string) => Promise<void>;
   sendResetEmail: (email: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
+  updateUserProfile: (updates: {
+    username: string;
+    photoURL: string | null;
+  }) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -59,17 +63,28 @@ const AppSessionContext = createContext<AppSessionContextValue | null>(null);
 const DEMO_USER: AppUser = {
   uid: "demo-user",
   email: "demo@timeandpay.local",
+  username: "샘플 체험 사용자",
   displayName: "샘플 체험 사용자",
   photoURL: null,
+  authPhotoURL: null,
   isDemo: true,
 };
 
-function mapFirebaseUser(fbUser: FirebaseUser): AppUser {
+function mapFirebaseUser(
+  fbUser: FirebaseUser,
+  profile?: { username: string; photoURL: string | null; email?: string | null },
+): AppUser {
+  const defaultUsername =
+    fbUser.displayName?.trim() || fbUser.email?.split("@")[0] || "사용자";
+  const username = profile?.username?.trim() || defaultUsername;
+  const photoURL = profile !== undefined ? profile.photoURL : (fbUser.photoURL ?? null);
   return {
     uid: fbUser.uid,
-    email: fbUser.email,
-    displayName: fbUser.displayName ?? fbUser.email?.split("@")[0] ?? "사용자",
-    photoURL: fbUser.photoURL,
+    email: profile?.email ?? fbUser.email ?? null,
+    username,
+    displayName: username,
+    photoURL,
+    authPhotoURL: fbUser.photoURL ?? null,
     isDemo: false,
   };
 }
@@ -141,34 +156,70 @@ export function AppSessionProvider({ children }: { children: ReactNode }) {
     // Check redirect result silently (mobile Google sign-in fallback)
     getRedirectResult(fb.auth).catch(() => {});
 
+    let activeRun = 0;
+
     const unsub = onAuthStateChanged(fb.auth, (fbUser) => {
-      startTransition(() => {
-        if (fbUser) {
-          try {
-            window.localStorage.removeItem(DEMO_SESSION_KEY);
-          } catch {
-            // ignore
-          }
-          setUser(mapFirebaseUser(fbUser));
-        } else if (hasDemoSession()) {
-          setUser(DEMO_USER);
-        } else {
-          setUser(null);
+      const runId = ++activeRun;
+      if (fbUser) {
+        try {
+          window.localStorage.removeItem(DEMO_SESSION_KEY);
+        } catch {
+          // ignore
         }
-        setAuthLoading(false);
-      });
+
+        const repo = new FirestoreRepository(fb.db, fbUser.uid);
+        const seedUsername =
+          fbUser.displayName?.trim() || fbUser.email?.split("@")[0] || "사용자";
+
+        void repo
+          .ensureUserProfile({
+            uid: fbUser.uid,
+            email: fbUser.email ?? null,
+            username: seedUsername,
+            photoURL: fbUser.photoURL ?? null,
+          })
+          .then((profile) => {
+            if (runId !== activeRun) return;
+            startTransition(() => {
+              setUser(mapFirebaseUser(fbUser, profile));
+              setAuthLoading(false);
+            });
+          })
+          .catch(() => {
+            if (runId !== activeRun) return;
+            startTransition(() => {
+              setUser(mapFirebaseUser(fbUser));
+              setAuthLoading(false);
+            });
+          });
+      } else {
+        startTransition(() => {
+          if (hasDemoSession()) {
+            setUser(DEMO_USER);
+          } else {
+            setUser(null);
+          }
+          setAuthLoading(false);
+        });
+      }
     });
 
-    return () => unsub();
+    return () => {
+      activeRun++;
+      unsub();
+    };
   }, []);
 
+  const userUid = user?.uid ?? null;
+  const userIsDemo = user?.isDemo ?? false;
+
   const repository = useMemo<DataRepository | null>(() => {
-    if (!user) return null;
-    if (user.isDemo) return demoRepo;
+    if (!userUid) return null;
+    if (userIsDemo) return demoRepo;
     const fb = getFirebaseClient();
     if (!fb) return demoRepo;
-    return new FirestoreRepository(fb.db, user.uid);
-  }, [user, demoRepo]);
+    return new FirestoreRepository(fb.db, userUid);
+  }, [userUid, userIsDemo, demoRepo]);
 
   const bumpDataVersion = useCallback(() => {
     setDataVersion((v) => v + 1);
@@ -262,6 +313,30 @@ export function AppSessionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const updateUserProfile = useCallback(
+    async (updates: { username: string; photoURL: string | null }) => {
+      if (!user || user.isDemo || !repository) {
+        throw new Error("로그인 사용자만 프로필을 수정할 수 있습니다.");
+      }
+      const saved = await repository.updateUserProfile({
+        username: updates.username,
+        photoURL: updates.photoURL,
+        email: user.email,
+      });
+      setUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              username: saved.username,
+              displayName: saved.username,
+              photoURL: saved.photoURL,
+            }
+          : prev,
+      );
+    },
+    [user, repository],
+  );
+
   const logout = useCallback(async () => {
     try {
       window.localStorage.removeItem(DEMO_SESSION_KEY);
@@ -292,6 +367,7 @@ export function AppSessionProvider({ children }: { children: ReactNode }) {
         signUpWithEmail,
         sendResetEmail,
         signInWithGoogle,
+        updateUserProfile,
         logout,
       }}
     >

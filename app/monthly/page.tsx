@@ -12,6 +12,7 @@ import {
 } from "@/constants/categories";
 import { AppShell } from "@/components/layout/AppShell";
 import { SpendingInsightsCard } from "@/components/insights/SpendingInsightsCard";
+import { HourlySpendingChart } from "@/components/monthly/HourlySpendingChart";
 import { useAppSession } from "@/components/providers/AppSessionProvider";
 import { ExpenseCategoryIcon } from "@/components/ui/ActivityIcon";
 import { Button } from "@/components/ui/Button";
@@ -705,7 +706,14 @@ function MonthlyContent() {
           </Card>
         </div>
 
-        {/* Row 3: Category Budget Progress Bento Card (DESIGN.md 4.4) */}
+        {/* Row 3: 24-Hour Spending Concentration Distribution Chart (00시~24시) */}
+        <HourlySpendingChart
+          key={selectedMonth}
+          expenses={expenses}
+          totalSpent={totalSpent}
+        />
+
+        {/* Row 4: Category Budget Progress Bento Card (DESIGN.md 4.4) */}
         <Card className="p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>

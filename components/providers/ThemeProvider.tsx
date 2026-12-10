@@ -5,7 +5,6 @@ import {
   startTransition,
   useCallback,
   useContext,
-  useEffect,
   useLayoutEffect,
   useState,
   type ReactNode,
@@ -16,22 +15,21 @@ export const THEME_STORAGE_KEY = "time-and-pay-theme";
 
 interface ThemeContextValue {
   mode: ThemeMode;
-  resolved: "light" | "dark";
+  resolved: ThemeMode;
   setMode: (mode: ThemeMode) => void;
   cycleTheme: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function resolveTheme(mode: ThemeMode): "light" | "dark" {
-  if (mode === "light" || mode === "dark") return mode;
+function getFallbackTheme(): ThemeMode {
   if (typeof window !== "undefined" && window.matchMedia) {
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   }
   return "light";
 }
 
-function applyThemeToDom(resolved: "light" | "dark") {
+function applyThemeToDom(resolved: ThemeMode) {
   const root = document.documentElement;
   root.setAttribute("data-theme", resolved);
   if (resolved === "dark") {
@@ -42,43 +40,29 @@ function applyThemeToDom(resolved: "light" | "dark") {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [mode, setModeState] = useState<ThemeMode>("system");
-  const [resolved, setResolved] = useState<"light" | "dark">("light");
+  const [mode, setModeState] = useState<ThemeMode>("light");
 
   // Re-apply synchronously before paint after hydration/StrictMode remount (Next.js 16 guide)
   useLayoutEffect(() => {
     try {
-      const saved = window.localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode | null;
+      const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
       const effectiveMode: ThemeMode =
-        saved === "light" || saved === "dark" || saved === "system" ? saved : "system";
-      const nextResolved = resolveTheme(effectiveMode);
-      applyThemeToDom(nextResolved);
+        saved === "light" || saved === "dark" ? saved : getFallbackTheme();
+      if (saved && saved !== effectiveMode) {
+        window.localStorage.setItem(THEME_STORAGE_KEY, effectiveMode);
+      }
+      applyThemeToDom(effectiveMode);
       startTransition(() => {
         setModeState(effectiveMode);
-        setResolved(nextResolved);
       });
     } catch {
       applyThemeToDom("light");
     }
   }, []);
 
-  useEffect(() => {
-    if (mode !== "system") return;
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => {
-      const next = mq.matches ? "dark" : "light";
-      applyThemeToDom(next);
-      startTransition(() => setResolved(next));
-    };
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, [mode]);
-
   const setMode = useCallback((nextMode: ThemeMode) => {
     setModeState(nextMode);
-    const nextResolved = resolveTheme(nextMode);
-    setResolved(nextResolved);
-    applyThemeToDom(nextResolved);
+    applyThemeToDom(nextMode);
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, nextMode);
     } catch {
@@ -87,13 +71,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const cycleTheme = useCallback(() => {
-    const next: ThemeMode =
-      mode === "light" ? "dark" : mode === "dark" ? "system" : "light";
+    const next: ThemeMode = mode === "light" ? "dark" : "light";
     setMode(next);
   }, [mode, setMode]);
 
   return (
-    <ThemeContext.Provider value={{ mode, resolved, setMode, cycleTheme }}>
+    <ThemeContext.Provider value={{ mode, resolved: mode, setMode, cycleTheme }}>
       {children}
     </ThemeContext.Provider>
   );

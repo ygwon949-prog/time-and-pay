@@ -11,7 +11,6 @@ import {
   Clock,
   Download,
   LogOut,
-  Monitor,
   Moon,
   Pencil,
   RotateCcw,
@@ -350,16 +349,14 @@ export function AppShell({ children, dateNav }: AppShellProps) {
             <button
               type="button"
               onClick={cycleTheme}
-              aria-label={`테마 전환 (현재: ${themeMode})`}
-              title={`테마: ${themeMode === "light" ? "라이트" : themeMode === "dark" ? "다크" : "시스템"}`}
+              aria-label={`테마 전환 (현재: ${themeMode === "light" ? "라이트" : "다크"})`}
+              title={`테마: ${themeMode === "light" ? "라이트" : "다크"}`}
               className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
             >
               {themeMode === "light" ? (
                 <Sun className="h-4 w-4" />
-              ) : themeMode === "dark" ? (
-                <Moon className="h-4 w-4" />
               ) : (
-                <Monitor className="h-4 w-4" />
+                <Moon className="h-4 w-4" />
               )}
             </button>
 

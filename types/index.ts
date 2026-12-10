@@ -97,7 +97,7 @@ export interface WeeklyRoutineTemplate {
   updatedAt: number;
 }
 
-export type ThemeMode = "light" | "dark" | "system";
+export type ThemeMode = "light" | "dark";
 
 export interface UserProfile {
   uid: string;

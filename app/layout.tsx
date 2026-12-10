@@ -14,11 +14,12 @@ export const metadata: Metadata = {
 const themeInitScript = `
 (function() {
   try {
-    var mode = localStorage.getItem('time-and-pay-theme') || 'system';
-    var isDark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    var resolved = isDark ? 'dark' : 'light';
+    var saved = localStorage.getItem('time-and-pay-theme');
+    var resolved = saved === 'light' || saved === 'dark'
+      ? saved
+      : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     document.documentElement.setAttribute('data-theme', resolved);
-    if (isDark) document.documentElement.classList.add('dark');
+    if (resolved === 'dark') document.documentElement.classList.add('dark');
     else document.documentElement.classList.remove('dark');
   } catch (e) {}
 })();

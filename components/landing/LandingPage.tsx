@@ -15,7 +15,6 @@ import {
   Home,
   Layers,
   Menu,
-  Monitor,
   Moon,
   ShieldCheck,
   Sparkles,
@@ -218,16 +217,14 @@ export function LandingPage() {
             <button
               type="button"
               onClick={cycleTheme}
-              aria-label={`테마 전환 (현재: ${themeMode})`}
-              title={`테마: ${themeMode === "light" ? "라이트" : themeMode === "dark" ? "다크" : "시스템"}`}
+              aria-label={`테마 전환 (현재: ${themeMode === "light" ? "라이트" : "다크"})`}
+              title={`테마: ${themeMode === "light" ? "라이트" : "다크"}`}
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               {themeMode === "light" ? (
                 <Sun className="h-4 w-4" />
-              ) : themeMode === "dark" ? (
-                <Moon className="h-4 w-4" />
               ) : (
-                <Monitor className="h-4 w-4" />
+                <Moon className="h-4 w-4" />
               )}
             </button>
 
@@ -812,7 +809,7 @@ export function LandingPage() {
                   { icon: Sparkles, text: "가입 없는 30일 샘플 체험 모드" },
                   { icon: Clock, text: "24h 드래그 타임라인 & 1클릭 프리셋" },
                   { icon: Download, text: "Excel 호환 CSV · 전체 JSON 내보내기" },
-                  { icon: Moon, text: "라이트 · 다크 · 시스템 테마 완벽 대응" },
+                  { icon: Moon, text: "라이트 · 다크 테마 완벽 대응" },
                 ].map((feat, idx) => {
                   const Icon = feat.icon;
                   return (

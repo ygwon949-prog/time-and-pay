@@ -12,7 +12,6 @@ import {
   FileSpreadsheet,
   Lock,
   LogOut,
-  Monitor,
   Moon,
   Pencil,
   Plus,
@@ -785,12 +784,11 @@ export default function SettingsPage() {
             <p className="mt-0.5 text-xs text-[var(--text-muted)]">
               설정은 브라우저에 즉시 저장되어 재접속 시 깜빡임 없이 유지됩니다.
             </p>
-            <div className="mt-4 grid grid-cols-3 gap-2">
+            <div className="mt-4 grid grid-cols-2 gap-2">
               {(
                 [
                   { id: "light", label: "라이트", icon: Sun },
                   { id: "dark", label: "다크", icon: Moon },
-                  { id: "system", label: "시스템", icon: Monitor },
                 ] as Array<{ id: ThemeMode; label: string; icon: typeof Sun }>
               ).map((opt) => {
                 const Icon = opt.icon;

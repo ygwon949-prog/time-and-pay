@@ -180,10 +180,10 @@ export function AppShell({ children, dateNav }: AppShellProps) {
           <div className="flex items-center gap-6">
             <Link
               href="/"
-              className="flex items-center gap-2 text-base font-bold tracking-tight text-[var(--text-primary)]"
+              className="flex shrink-0 items-center gap-2 whitespace-nowrap text-base font-bold tracking-tight text-[var(--text-primary)]"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--accent-primary)] text-sm font-bold text-white">
-                T
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-primary)] text-white shadow-xs">
+                <Clock className="h-4 w-4" />
               </span>
               <span className="hidden sm:inline">Time &amp; Pay</span>
             </Link>

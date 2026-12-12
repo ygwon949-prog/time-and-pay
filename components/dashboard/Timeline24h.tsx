@@ -27,6 +27,7 @@ interface Timeline24hProps {
   routines: RoutineBlock[];
   expenses: ExpensePin[];
   onEmptySlotClick: (minute: number) => void;
+  onFirstRoutineClick?: () => void;
   onRoutineClick: (routine: RoutineBlock) => void;
   onExpenseClick: (expense: ExpensePin) => void;
   onRoutineChangeRange: (
@@ -71,6 +72,7 @@ export function Timeline24h({
   routines,
   expenses,
   onEmptySlotClick,
+  onFirstRoutineClick,
   onRoutineClick,
   onExpenseClick,
   onRoutineChangeRange,
@@ -457,7 +459,12 @@ export function Timeline24h({
                   타임라인의 빈 시간대를 클릭하거나 아래 버튼으로 하루를 시작해 보세요.
                 </p>
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                  <Button size="sm" onClick={() => onEmptySlotClick(540)}>
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      onFirstRoutineClick ? onFirstRoutineClick() : onEmptySlotClick(540)
+                    }
+                  >
                     <Plus className="h-3.5 w-3.5" />
                     첫 일과 등록하기
                   </Button>

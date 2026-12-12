@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useImperativeHandle, useMemo, useState, type FormEvent, type Ref } from "react";
 import { RotateCcw, Trash2 } from "lucide-react";
 import {
   ACTIVITY_TYPES,
@@ -36,7 +36,12 @@ export interface EntryFormInitialState {
   notice?: string;
 }
 
+export interface EntryFormPanelHandle {
+  applyTimelineMinute: (minute: number) => void;
+}
+
 interface EntryFormPanelProps {
+  formRef?: Ref<EntryFormPanelHandle>;
   date: string;
   routines: RoutineBlock[];
   initial: EntryFormInitialState;
@@ -78,6 +83,7 @@ function parseNumberInput(formatted: string): number {
 }
 
 export function EntryFormPanel({
+  formRef,
   date,
   routines,
   initial,
@@ -140,6 +146,18 @@ export function EntryFormPanel({
     initial.editingExpense?.linkedActivityType ?? "unassigned",
   );
   const [exMemo, setExMemo] = useState(initial.editingExpense?.memo ?? "");
+
+  useImperativeHandle(
+    formRef,
+    () => ({
+      applyTimelineMinute(minute: number) {
+        setRtStart(formatMinutes(minute));
+        setExTime(formatMinutes(Math.min(1439, minute)));
+        setError(null);
+      },
+    }),
+    [],
+  );
 
   const parsedExMinute = Math.min(1439, parseTimeToMinutes(exTime));
   const autoMatch = useMemo(() => {

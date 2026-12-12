@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import { ACTIVITY_TYPES } from "@/constants/categories";
@@ -10,6 +10,7 @@ import { DailyReflectionCard } from "@/components/dashboard/DailyReflectionCard"
 import {
   EntryFormPanel,
   type EntryFormInitialState,
+  type EntryFormPanelHandle,
 } from "@/components/dashboard/EntryFormPanel";
 import { QuickPresetsCard } from "@/components/dashboard/QuickPresetsCard";
 import { Timeline24h } from "@/components/dashboard/Timeline24h";
@@ -118,6 +119,7 @@ function DashboardContent() {
     defaultMinute: 720,
   });
   const [formKey, setFormKey] = useState(0);
+  const desktopFormRef = useRef<EntryFormPanelHandle>(null);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
 
@@ -854,10 +856,22 @@ function DashboardContent() {
             routines={routines}
             expenses={expenses}
             onEmptySlotClick={(minute) => {
+              if (window.innerWidth >= 1024 && desktopFormRef.current) {
+                desktopFormRef.current.applyTimelineMinute(minute);
+                return;
+              }
               resetFormState({
                 tab: "routine",
                 defaultMinute: minute,
                 defaultEndMinute: Math.min(1440, minute + 60),
+              });
+              setMobileSheetOpen(true);
+            }}
+            onFirstRoutineClick={() => {
+              resetFormState({
+                tab: "routine",
+                defaultMinute: 540,
+                defaultEndMinute: 600,
               });
               if (window.innerWidth < 1024) setMobileSheetOpen(true);
             }}
@@ -952,6 +966,7 @@ function DashboardContent() {
             </div>
             <EntryFormPanel
               key={`desktop-${selectedDate}-${formKey}`}
+              formRef={desktopFormRef}
               date={selectedDate}
               routines={routines}
               initial={formState}
